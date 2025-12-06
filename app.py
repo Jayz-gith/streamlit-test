@@ -22,14 +22,69 @@ def get_data_manager():
 dm = get_data_manager()
 
 # Gemini API 설정
+import os
+
+def get_gemini_api_key():
+    """여러 방식으로 GEMINI_API_KEY를 시도하여 가져오기"""
+    # 방법 1: st.secrets에서 직접 접근 (Streamlit Cloud 권장 방식)
+    try:
+        if hasattr(st, 'secrets') and st.secrets:
+            if "GEMINI_API_KEY" in st.secrets:
+                key = st.secrets["GEMINI_API_KEY"]
+                if key and key.strip():
+                    return key.strip()
+    except (AttributeError, KeyError, TypeError):
+        pass
+    
+    # 방법 2: st.secrets.get() 사용
+    try:
+        if hasattr(st, 'secrets') and hasattr(st.secrets, 'get'):
+            key = st.secrets.get("GEMINI_API_KEY")
+            if key and key.strip():
+                return key.strip()
+    except (AttributeError, KeyError, TypeError):
+        pass
+    
+    # 방법 3: 환경 변수에서 가져오기
+    try:
+        key = os.environ.get("GEMINI_API_KEY")
+        if key and key.strip():
+            return key.strip()
+    except:
+        pass
+    
+    return None
+
+# API 키 가져오기
+gemini_api_key = get_gemini_api_key()
+
+if not gemini_api_key:
+    st.error("⚠️ GEMINI_API_KEY가 설정되지 않았습니다.")
+    st.markdown("""
+    ### 해결 방법:
+    
+    **로컬 환경:**
+    - `.streamlit/secrets.toml` 파일을 생성하고 다음 내용을 추가하세요:
+    ```toml
+    GEMINI_API_KEY = "your_api_key_here"
+    ```
+    
+    **Streamlit Cloud:**
+    1. Streamlit Cloud 대시보드에서 앱 선택
+    2. "Settings" 또는 "Secrets" 메뉴 클릭
+    3. 다음 형식으로 Secrets 추가:
+    ```toml
+    GEMINI_API_KEY = "your_api_key_here"
+    ```
+    
+    **중요:** 따옴표 안에 API 키를 입력하세요!
+    """)
+    st.stop()
+
 try:
-    gemini_api_key = st.secrets.get("GEMINI_API_KEY")
-    if not gemini_api_key:
-        st.error("⚠️ GEMINI_API_KEY가 설정되지 않았습니다. `.streamlit/secrets.toml` 파일을 확인하세요.")
-        st.stop()
     genai.configure(api_key=gemini_api_key)
-except (AttributeError, KeyError):
-    st.error("⚠️ GEMINI_API_KEY가 설정되지 않았습니다. `.streamlit/secrets.toml` 파일을 확인하세요.")
+except Exception as e:
+    st.error(f"⚠️ Gemini API 설정 오류: {e}")
     st.stop()
 
 # 사용 가능한 모델 찾기 함수
